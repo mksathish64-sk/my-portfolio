@@ -157,7 +157,7 @@ export default function SkillsFactory() {
 
     if (cat.id === "programming") {
       const prominent = items.slice(0, 2); // Java, Python
-      const foundation = items.slice(2); // C, C++, JavaScript
+      const foundation = items.slice(2); // JavaScript
       return (
         <div className="flex flex-1 flex-col gap-3.5">
           <div className="grid flex-1 grid-cols-2 gap-3.5">
@@ -176,14 +176,18 @@ export default function SkillsFactory() {
               />
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3.5">
             {foundation.map((skill, idx) => (
               <SkillCard
                 key={skill.id}
                 skill={skill}
                 index={idx + 2}
                 variant="trio"
-                className={idx === 2 ? "col-span-2 sm:col-span-1" : undefined}
+                className={
+                  foundation.length === 1
+                    ? "col-span-2 mx-auto w-1/2"
+                    : undefined
+                }
                 isActive={activeSkillId === skill.id}
                 reducedMotion={reducedMotion}
                 onActivate={handleActivate}
@@ -370,7 +374,7 @@ export default function SkillsFactory() {
           </div>
         )}
 
-        {/* ------- compact secondary tools & CS strip (6 skills) ------- */}
+        {/* ------- compact secondary tools & CS strip (5 skills) ------- */}
         {showToolsStrip && toolsCategory && (
           <Reveal delay={0.08}>
             <div className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.015] p-4 sm:p-5">
@@ -389,13 +393,18 @@ export default function SkillsFactory() {
                 </Tag>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
                 {skillsByCategory["tools-cs"].map((skill, idx) => (
                   <SkillCard
                     key={skill.id}
                     skill={skill}
                     index={idx + 16}
                     variant="compact"
+                    className={cn(
+                      idx === 3 && "sm:col-start-2 lg:col-start-auto",
+                      idx === 4 &&
+                        "col-span-2 mx-auto w-1/2 sm:col-span-1 sm:w-full sm:col-start-3 lg:col-start-auto"
+                    )}
                     isActive={activeSkillId === skill.id}
                     reducedMotion={reducedMotion}
                     onActivate={handleActivate}

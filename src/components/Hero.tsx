@@ -219,6 +219,7 @@ export default function Hero() {
               <img
                 src="/images/portrait-placeholder.jpg"
                 alt="Portrait of Sathish Kumar M"
+                fetchPriority="high"
                 className="aspect-[4/5] w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-transparent to-ink-950/25" />

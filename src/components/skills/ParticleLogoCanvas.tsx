@@ -18,6 +18,7 @@ export interface PointerState {
   x: number;
   y: number;
   active: boolean;
+  wake: (() => void) | null;
 }
 
 const SAMPLE_CACHE = new Map<string, SampledPixel[]>();
@@ -81,7 +82,7 @@ async function sampleSkillPixels(
   offscreen.width = CANVAS_SIZE;
   offscreen.height = CANVAS_SIZE;
   const octx = offscreen.getContext("2d", { willReadFrequently: true });
-  if (!octx) return [];
+  if (!octx) throw new Error("2D canvas context unavailable");
 
   octx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   octx.drawImage(
@@ -167,6 +168,7 @@ export default function ParticleLogoCanvas({
   useEffect(() => {
     if (burstNonce > 0 && particlesRef.current.length > 0) {
       applyDisintegrationBurst(particlesRef.current, 1.05);
+      pointerRef.current.wake?.();
     }
   }, [burstNonce]);
 
@@ -178,6 +180,7 @@ export default function ParticleLogoCanvas({
 
     let cancelled = false;
     let raf = 0;
+    let loopRunning = false;
     let inViewport = true;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -196,14 +199,26 @@ export default function ParticleLogoCanvas({
       return null;
     };
 
+    const stopLoop = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      loopRunning = false;
+    };
+
     const tick = () => {
-      if (cancelled || document.hidden || !inViewport) return;
+      raf = 0;
+      if (cancelled || document.hidden || !inViewport) {
+        loopRunning = false;
+        return;
+      }
 
       ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
       const particles = particlesRef.current;
       const pointer = pointerRef.current;
       const repelRadius = 42;
       const repelRadiusSq = repelRadius * repelRadius;
+      let maxSpeedSq = 0;
+      let maxOffsetSq = 0;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -228,6 +243,10 @@ export default function ParticleLogoCanvas({
         p.vy *= 0.82;
         p.x += p.vx;
         p.y += p.vy;
+        maxSpeedSq = Math.max(maxSpeedSq, p.vx * p.vx + p.vy * p.vy);
+        const offsetX = p.ox - p.x;
+        const offsetY = p.oy - p.y;
+        maxOffsetSq = Math.max(maxOffsetSq, offsetX * offsetX + offsetY * offsetY);
 
         const speedBoost = Math.min(0.65, (Math.abs(p.vx) + Math.abs(p.vy)) * 0.08);
         const renderSize = p.size + speedBoost;
@@ -241,28 +260,34 @@ export default function ParticleLogoCanvas({
         );
       }
 
-      raf = requestAnimationFrame(tick);
+      if (maxSpeedSq > 0.0004 || (!pointer.active && maxOffsetSq > 0.0625)) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        loopRunning = false;
+      }
     };
 
     const startLoop = () => {
-      cancelAnimationFrame(raf);
-      if (!cancelled && !document.hidden && inViewport) {
+      if (!loopRunning && !cancelled && !document.hidden && inViewport) {
+        loopRunning = true;
         raf = requestAnimationFrame(tick);
       }
     };
+
+    pointerRef.current.wake = startLoop;
 
     const observer = new IntersectionObserver(
       (entries) => {
         inViewport = entries.some((entry) => entry.isIntersecting);
         if (inViewport) startLoop();
-        else cancelAnimationFrame(raf);
+        else stopLoop();
       },
       { threshold: 0.05 }
     );
     observer.observe(canvas);
 
     const onVisibilityChange = () => {
-      if (document.hidden) cancelAnimationFrame(raf);
+      if (document.hidden) stopLoop();
       else startLoop();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -296,9 +321,12 @@ export default function ParticleLogoCanvas({
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(raf);
+      stopLoop();
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (pointerRef.current.wake === startLoop) {
+        pointerRef.current.wake = null;
+      }
       particlesRef.current = [];
     };
   }, [skillId, svgRaw, sourceSvgEl, accentColor, boostStroke, pointerRef]);

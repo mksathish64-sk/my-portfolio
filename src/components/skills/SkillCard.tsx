@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionTemplate,
@@ -64,7 +64,7 @@ const VARIANT_CLASSES: Record<
   },
 };
 
-export default function SkillCard({
+function SkillCard({
   skill,
   index,
   isActive,
@@ -93,6 +93,7 @@ export default function SkillCard({
     x: CANVAS_SIZE / 2,
     y: CANVAS_SIZE / 2,
     active: false,
+    wake: null,
   });
   const lastPointerTypeRef = useRef<string>("mouse");
 
@@ -150,11 +151,10 @@ export default function SkillCard({
         const stageRect = stageRef.current.getBoundingClientRect();
         const scaleX = stageRect.width > 0 ? CANVAS_SIZE / stageRect.width : 1;
         const scaleY = stageRect.height > 0 ? CANVAS_SIZE / stageRect.height : 1;
-        pointerRef.current = {
-          x: (clientX - stageRect.left) * scaleX,
-          y: (clientY - stageRect.top) * scaleY,
-          active: true,
-        };
+        pointerRef.current.x = (clientX - stageRect.left) * scaleX;
+        pointerRef.current.y = (clientY - stageRect.top) * scaleY;
+        pointerRef.current.active = true;
+        pointerRef.current.wake?.();
       }
     },
     [normX, normY, reducedMotion, spotX, spotY]
@@ -164,6 +164,7 @@ export default function SkillCard({
     normX.set(0);
     normY.set(0);
     pointerRef.current.active = false;
+    pointerRef.current.wake?.();
   }, [normX, normY]);
 
   const IconComp = skill.icon;
@@ -197,6 +198,7 @@ export default function SkillCard({
       onPointerUp={(e) => {
         if (e.pointerType === "touch") {
           pointerRef.current.active = false;
+          pointerRef.current.wake?.();
         }
       }}
       onPointerCancel={() => {
@@ -406,3 +408,5 @@ export default function SkillCard({
     </button>
   );
 }
+
+export default memo(SkillCard);

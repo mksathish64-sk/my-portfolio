@@ -183,6 +183,8 @@ export default function Projects() {
                 <img
                   src="/images/fruit-cnn.jpg"
                   alt="Fruit CNN Classifier interface preview"
+                  loading="lazy"
+                  decoding="async"
                   className="pj-visual h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
                 <div className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-cyan-400/30 bg-ink-950/80 px-3 py-1.5 font-mono text-[10px] tracking-widest text-cyanx backdrop-blur">

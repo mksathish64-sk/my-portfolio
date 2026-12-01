@@ -1,5 +1,4 @@
 import {
-  Blocks,
   BrainCircuit,
   Cpu,
   Database,
@@ -11,8 +10,6 @@ import {
 
 import javaSvg from "../../assets/skills/java.svg?raw";
 import pythonSvg from "../../assets/skills/python.svg?raw";
-import cSvg from "../../assets/skills/c.svg?raw";
-import cppSvg from "../../assets/skills/cpp.svg?raw";
 import javascriptSvg from "../../assets/skills/javascript.svg?raw";
 import html5Svg from "../../assets/skills/html5.svg?raw";
 import css3Svg from "../../assets/skills/css3.svg?raw";
@@ -85,7 +82,7 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
 ];
 
 export const SKILLS: SkillItem[] = [
-  // 1. Programming (5)
+  // 1. Programming (3)
   {
     id: "java",
     code: "MOD-01",
@@ -105,26 +102,6 @@ export const SKILLS: SkillItem[] = [
     accent: "#38bdf8",
     kind: "svg",
     svgRaw: pythonSvg,
-  },
-  {
-    id: "c",
-    code: "MOD-03",
-    name: "C",
-    categoryId: "programming",
-    categoryLabel: "Programming",
-    accent: "#94a3b8",
-    kind: "svg",
-    svgRaw: cSvg,
-  },
-  {
-    id: "cpp",
-    code: "MOD-04",
-    name: "C++",
-    categoryId: "programming",
-    categoryLabel: "Programming",
-    accent: "#60a5fa",
-    kind: "svg",
-    svgRaw: cppSvg,
   },
   {
     id: "javascript",
@@ -253,7 +230,7 @@ export const SKILLS: SkillItem[] = [
     svgRaw: tensorflowSvg,
   },
 
-  // 5. Tools & Computer Science (6)
+  // 5. Tools & Computer Science (5)
   {
     id: "git",
     code: "MOD-17",
@@ -303,16 +280,6 @@ export const SKILLS: SkillItem[] = [
     accent: "#22d3ee",
     kind: "lucide",
     icon: Network,
-  },
-  {
-    id: "oop",
-    code: "MOD-22",
-    name: "OOP",
-    categoryId: "tools-cs",
-    categoryLabel: "Tools & Computer Science",
-    accent: "#fbbf24",
-    kind: "lucide",
-    icon: Blocks,
   },
 ];
 

@@ -18,12 +18,12 @@ export default function Loader({ onDone }: { onDone: () => void }) {
       const t = setTimeout(onDone, 350);
       return () => clearTimeout(t);
     }
-    const lineTimer = setInterval(() => setLine((l) => Math.min(l + 1, BOOT_LINES.length)), 420);
+    const lineTimer = setInterval(() => setLine((l) => Math.min(l + 1, BOOT_LINES.length)), 300);
     const progTimer = setInterval(
       () => setProgress((p) => Math.min(100, p + 4 + Math.random() * 6)),
       55
     );
-    const done = setTimeout(onDone, 2250);
+    const done = setTimeout(onDone, 1350);
     return () => {
       clearInterval(lineTimer);
       clearInterval(progTimer);
