@@ -1,108 +1,31 @@
-import { useRef, useState, type ReactElement } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Coffee, Bot, LayoutTemplate, ArrowDownUp, GitBranch, TerminalSquare,
-  Puzzle, Users, Timer, RefreshCw, Flame, type LucideIcon,
+  Cpu,
+  Flame,
+  Puzzle,
+  RefreshCw,
+  Timer,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
 import { Reveal, SectionHeading, Tag } from "./ui";
+import SkillCard from "./skills/SkillCard";
 import {
-  JavaStation, PythonStation, WebStation, DataStation, GitStation, LinuxStation,
-} from "./factory/stations";
+  SKILLS,
+  SKILL_CATEGORIES,
+  type SkillCategory,
+  type SkillCategoryId,
+  type SkillItem,
+} from "./skills/skillsData";
 import { cn } from "../utils/cn";
 import "./factory/factory.css";
 
-type Station = {
-  id: string;
-  name: string;
-  category: string;
-  level: string;
-  desc: string;
-  tags: string[];
-  icon: LucideIcon;
-  Comp: (props: { p: string }) => ReactElement;
-};
-
-const STATIONS: Station[] = [
-  {
-    id: "java",
-    name: "Java",
-    category: "Programming Language",
-    level: "Foundation",
-    desc: "Robotic assembly line for object-oriented thinking — classes, objects and method-driven design. Applied in my Student Management System, JavaFX application and Android reminder app.",
-    tags: ["OOP", "Classes", "Desktop Apps", "Android"],
-    icon: Coffee,
-    Comp: JavaStation,
-  },
-  {
-    id: "python",
-    name: "Python",
-    category: "Programming Language",
-    level: "Foundation",
-    desc: "Automation laboratory where scripts and data pipelines flow. The engine behind my Fruit CNN Classifier (TensorFlow) and the To-Do List REST API tested with Postman.",
-    tags: ["Scripting", "TensorFlow", "REST APIs"],
-    icon: Bot,
-    Comp: PythonStation,
-  },
-  {
-    id: "web",
-    name: "HTML + CSS",
-    category: "Web Technologies",
-    level: "Foundation",
-    desc: "Interface construction workshop — semantic structure and styling assembled into real pages. Used for the web front-end of my image classification project.",
-    tags: ["Markup", "Styling", "Layouts"],
-    icon: LayoutTemplate,
-    Comp: WebStation,
-  },
-  {
-    id: "ds",
-    name: "Data Structures",
-    category: "Core Concept",
-    level: "Arrays & Strings",
-    desc: "Sorting and organization station — arrays scanned, compared and re-ordered. Practiced through programming exercises and logical problem solving.",
-    tags: ["Arrays", "Strings", "Sorting Logic"],
-    icon: ArrowDownUp,
-    Comp: DataStation,
-  },
-  {
-    id: "git",
-    name: "Git & GitHub",
-    category: "Tools & Platforms",
-    level: "Version Control",
-    desc: "Version control bay — commits travel the trunk, branches diverge and merge back safely. Used to manage and host project source code.",
-    tags: ["Commits", "Branching", "Repos"],
-    icon: GitBranch,
-    Comp: GitStation,
-  },
-  {
-    id: "linux",
-    name: "Linux",
-    category: "Tools & Platforms",
-    level: "Command Line",
-    desc: "Command center running on the shell — navigation, files and processes through the terminal. Comfortable working in a Linux environment.",
-    tags: ["Terminal", "Shell", "Commands"],
-    icon: TerminalSquare,
-    Comp: LinuxStation,
-  },
+const MAIN_CATEGORY_IDS: SkillCategoryId[] = [
+  "programming",
+  "web",
+  "backend",
+  "aiml",
 ];
-
-const MATRIX = [
-  {
-    title: "Programming Languages",
-    items: [["C", ""], ["Java", ""], ["Python", ""]],
-  },
-  {
-    title: "Web Technologies",
-    items: [["HTML", ""], ["CSS", ""]],
-  },
-  {
-    title: "Tools & Platforms",
-    items: [["VS Code", "Editor"], ["Git & GitHub", ""], ["Linux", "Commands"]],
-  },
-  {
-    title: "Core Concepts",
-    items: [["OOP Concepts", ""], ["Data Structures", "Arrays & Strings"]],
-  },
-] as const;
 
 const SOFT: { label: string; icon: LucideIcon }[] = [
   { label: "Problem Solving", icon: Puzzle },
@@ -112,111 +35,382 @@ const SOFT: { label: string; icon: LucideIcon }[] = [
   { label: "Self-Motivation", icon: Flame },
 ];
 
-export default function SkillsFactory() {
-  const pathRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false
+  );
 
-  const select = (i: number) => {
-    setActive(i);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  return reduced;
+}
+
+export default function SkillsFactory() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [selectedCategory, setSelectedCategory] = useState<
+    "all" | SkillCategoryId
+  >("all");
+  const [activeSkillId, setActiveSkillId] = useState<string | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  const clearLeaveTimer = useCallback(() => {
+    if (leaveTimerRef.current !== null) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearLeaveTimer, [clearLeaveTimer]);
+
+  const handleActivate = useCallback(
+    (id: string) => {
+      clearLeaveTimer();
+      setActiveSkillId(id);
+    },
+    [clearLeaveTimer]
+  );
+
+  const handleDeactivate = useCallback(
+    (id: string) => {
+      clearLeaveTimer();
+      // Small handoff window prevents active state flashing to STANDBY across card gaps
+      leaveTimerRef.current = setTimeout(() => {
+        setActiveSkillId((prev) => (prev === id ? null : prev));
+        leaveTimerRef.current = null;
+      }, 70);
+    },
+    [clearLeaveTimer]
+  );
+
+  const handleToggleTouch = useCallback(
+    (id: string) => {
+      clearLeaveTimer();
+      setActiveSkillId((prev) => (prev === id ? null : id));
+    },
+    [clearLeaveTimer]
+  );
+
+  // Dismiss touch-activated particle canvas when tapping outside any skill card
+  useEffect(() => {
+    if (!activeSkillId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest("[data-skill-card]")) {
+        clearLeaveTimer();
+        setActiveSkillId(null);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [activeSkillId, clearLeaveTimer]);
+
+  const activeSkill = useMemo(
+    () => SKILLS.find((s) => s.id === activeSkillId) ?? null,
+    [activeSkillId]
+  );
+
+  const skillsByCategory = useMemo(() => {
+    const grouped: Record<SkillCategoryId, SkillItem[]> = {
+      programming: [],
+      web: [],
+      backend: [],
+      aiml: [],
+      "tools-cs": [],
+    };
+    for (const skill of SKILLS) {
+      grouped[skill.categoryId].push(skill);
+    }
+    return grouped;
+  }, []);
+
+  const mainCategories = useMemo(
+    () =>
+      SKILL_CATEGORIES.filter((cat) =>
+        MAIN_CATEGORY_IDS.includes(cat.id)
+      ).filter(
+        (cat) => selectedCategory === "all" || selectedCategory === cat.id
+      ),
+    [selectedCategory]
+  );
+
+  const toolsCategory = useMemo(
+    () => SKILL_CATEGORIES.find((cat) => cat.id === "tools-cs") ?? null,
+    []
+  );
+
+  const showToolsStrip =
+    selectedCategory === "all" || selectedCategory === "tools-cs";
+
+  const renderMainCategoryContent = (cat: SkillCategory) => {
+    const items = skillsByCategory[cat.id];
+
+    if (cat.id === "programming") {
+      const prominent = items.slice(0, 2); // Java, Python
+      const foundation = items.slice(2); // C, C++, JavaScript
+      return (
+        <div className="flex flex-1 flex-col gap-3.5">
+          <div className="grid flex-1 grid-cols-2 gap-3.5">
+            {prominent.map((skill, idx) => (
+              <SkillCard
+                key={skill.id}
+                skill={skill}
+                index={idx}
+                variant="hero"
+                prominentBadge="CORE"
+                isActive={activeSkillId === skill.id}
+                reducedMotion={reducedMotion}
+                onActivate={handleActivate}
+                onDeactivate={handleDeactivate}
+                onToggleTouch={handleToggleTouch}
+              />
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {foundation.map((skill, idx) => (
+              <SkillCard
+                key={skill.id}
+                skill={skill}
+                index={idx + 2}
+                variant="trio"
+                className={idx === 2 ? "col-span-2 sm:col-span-1" : undefined}
+                isActive={activeSkillId === skill.id}
+                reducedMotion={reducedMotion}
+                onActivate={handleActivate}
+                onDeactivate={handleDeactivate}
+                onToggleTouch={handleToggleTouch}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (cat.id === "backend") {
+      return (
+        <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-3.5">
+          {items.map((skill, idx) => (
+            <SkillCard
+              key={skill.id}
+              skill={skill}
+              index={idx + 8}
+              variant="standard"
+              className={idx === 2 ? "col-span-2" : undefined}
+              isActive={activeSkillId === skill.id}
+              reducedMotion={reducedMotion}
+              onActivate={handleActivate}
+              onDeactivate={handleDeactivate}
+              onToggleTouch={handleToggleTouch}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-3.5">
+        {items.map((skill, idx) => (
+          <SkillCard
+            key={skill.id}
+            skill={skill}
+            index={idx + (cat.id === "web" ? 5 : 11)}
+            variant="standard"
+            isActive={activeSkillId === skill.id}
+            reducedMotion={reducedMotion}
+            onActivate={handleActivate}
+            onDeactivate={handleDeactivate}
+            onToggleTouch={handleToggleTouch}
+          />
+        ))}
+      </div>
+    );
   };
 
-  const { scrollYProgress: pathProgress } = useScroll({
-    target: pathRef,
-    offset: ["start 0.78", "end 0.58"],
-  });
-  const pathFill = useSpring(pathProgress, { stiffness: 90, damping: 24 });
-
   return (
-    <section id="skills" className="relative overflow-hidden py-28 md:py-36">
+    <section
+      id="skills"
+      ref={sectionRef}
+      className="relative overflow-hidden py-28 md:py-36"
+    >
       <div className="absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-volt-500/[0.05] blur-[140px]" />
-      <div className="mx-auto max-w-7xl px-6">
+
+      <div className="relative mx-auto max-w-7xl px-6">
         <SectionHeading
           index="02"
           kicker="PRODUCTION FLOOR"
           title="The Skills"
           accent="Factory."
-          blurb="A miniature manufacturing plant where every workstation forges a different technical skill. Click a station to power it up and inspect what it builds."
+          blurb="Four core engineering modules backed by a compact tools and CS fundamentals strip. Hover or tap any logo to disintegrate and reconstruct it."
         />
 
-        {/* ------- production path : sequential SVG station reveals ------- */}
-        <div ref={pathRef} className="factory-path relative mx-auto mt-20 max-w-4xl">
-          <div className="mb-10 text-center">
-            <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-cyanx/70">Assembly Sequence</p>
-            <h3 className="mx-auto mt-2 max-w-xl font-display text-2xl font-bold leading-relaxed text-slate-100">
-              Scroll through each workstation to bring its skill module online.
-            </h3>
+        {/* ------- dimension-locked telemetry + category filter bar ------- */}
+        <div className="glass mb-8 flex flex-col gap-3 rounded-2xl p-4 xl:flex-row xl:items-center xl:justify-between xl:gap-6 xl:px-5">
+          <div className="flex h-7 min-w-0 flex-1 items-center gap-3 overflow-hidden font-mono text-[10px] tracking-[0.2em]">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-1 text-cyanx">
+              <Cpu size={13} />
+              {SKILLS.length} MODULES
+            </span>
+            <span className="flex min-w-0 items-center gap-2 text-slate-400">
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
+                  activeSkill
+                    ? "anim-pulse-dot bg-emerald-400"
+                    : "bg-amberx/80"
+                )}
+              />
+              <span className="truncate whitespace-nowrap">
+                {reducedMotion
+                  ? "REDUCED MOTION MODE"
+                  : activeSkill
+                    ? `ONLINE: ${activeSkill.name.toUpperCase()} (${activeSkill.code})`
+                    : "STANDBY — HOVER OR TAP A MODULE"}
+              </span>
+            </span>
           </div>
 
-          <span className="factory-path__rail absolute left-5 top-32 h-[calc(100%-8rem)] w-px bg-white/[0.08] md:left-1/2" />
-          <motion.span
-            className="factory-path__fill absolute left-5 top-32 w-px origin-top bg-gradient-to-b from-cyanx via-volt-500 to-amberx shadow-[0_0_14px_rgba(34,211,238,0.75)] md:left-1/2"
-            style={{ scaleY: pathFill, height: "calc(100% - 8rem)" }}
-          />
-
-          <div className="space-y-12 md:space-y-16">
-            {STATIONS.map(({ Comp, ...st }, i) => (
-              <div key={st.id} className="relative md:grid md:grid-cols-2 md:gap-14">
-                <span className="factory-path__node absolute left-5 top-8 z-10 grid h-5 w-5 -translate-x-1/2 place-items-center md:left-1/2">
-                  <span className={cn("h-2.5 w-2.5 rounded-full", active === i ? "bg-emerald-300 anim-pulse-dot" : "bg-cyanx")} />
-                  <span className="absolute h-5 w-5 rounded-full border border-cyan-300/30 bg-ink-950/80" />
-                </span>
-
-                <Reveal
-                  delay={0.05 * i}
-                  className={cn("pl-12 md:pl-0", i % 2 ? "md:col-start-2" : "md:col-start-1 md:text-right")}
-                >
-                  <div className={cn(
-                    "factory-path__module group relative overflow-hidden rounded-2xl border p-4 transition-all duration-500",
-                    active === i
-                      ? "border-cyan-300/45 bg-cyan-400/[0.09] shadow-[0_25px_70px_-28px_rgba(34,211,238,0.65)]"
-                      : "border-white/[0.08] bg-ink-900/65"
-                  )}>
-                    <svg viewBox="-6 -8 212 292" className="factory mx-auto h-auto w-full max-w-[280px] select-none" role="img" aria-label={`${st.name} skill station`}>
-                      <g className={cn("station", active === i && "is-active")} onClick={() => select(i)}>
-                        <Comp p={`path-${st.id}`} />
-                      </g>
-                    </svg>
-                  </div>
-                </Reveal>
-                <Reveal delay={0.05 * i + 0.08} className={cn("pl-12 pt-4 md:pl-0 md:pt-8", i % 2 ? "md:col-start-1 md:row-start-1" : "md:col-start-2")}>
-                  <div className="factory-path__details">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-[10px] tracking-[0.28em] text-cyanx/80">STATION 0{i + 1}</span>
-                      <span className="font-mono text-[9px] tracking-[0.2em] text-emerald-300">{active === i ? "ONLINE" : "STANDBY"}</span>
-                    </div>
-                    <h3 className="mt-2 font-display text-xl font-bold text-slate-100">{st.name}</h3>
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{st.category} · {st.level}</p>
-                    <p className="mt-4 text-sm leading-relaxed text-slate-400">{st.desc}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">{st.tags.map((tag) => <Tag key={tag} tone="cool">{tag}</Tag>)}</div>
-                  </div>
-                </Reveal>
-              </div>
+          <div
+            role="tablist"
+            aria-label="Filter skills by category"
+            className="flex shrink-0 flex-wrap gap-1.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === "all"}
+              onClick={() => {
+                clearLeaveTimer();
+                setSelectedCategory("all");
+                setActiveSkillId(null);
+              }}
+              className={cn(
+                "whitespace-nowrap rounded-lg border px-3 py-1.5 font-mono text-[10px] tracking-wider transition-colors duration-200",
+                selectedCategory === "all"
+                  ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-100"
+                  : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/20 hover:text-slate-200"
+              )}
+            >
+              All ({SKILLS.length})
+            </button>
+            {SKILL_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === cat.id}
+                onClick={() => {
+                  clearLeaveTimer();
+                  setSelectedCategory(cat.id);
+                  setActiveSkillId(null);
+                }}
+                className={cn(
+                  "whitespace-nowrap rounded-lg border px-3 py-1.5 font-mono text-[10px] tracking-wider transition-colors duration-200",
+                  selectedCategory === cat.id
+                    ? "border-cyan-400/45 bg-cyan-400/15 text-cyan-100"
+                    : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/20 hover:text-slate-200"
+                )}
+              >
+                {cat.label}
+              </button>
             ))}
           </div>
         </div>
 
-        {/* ------- skill matrix : honest inventory ------- */}
-        <div className="mt-16 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {MATRIX.map((cat, ci) => (
-            <Reveal key={cat.title} delay={0.07 * ci}>
-              <div className="group h-full rounded-2xl border border-white/[0.07] bg-white/[0.025] p-5 transition-all duration-300 hover:border-cyan-400/25 hover:bg-cyan-400/[0.04]">
-                <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.3em] text-cyanx/70">{cat.title}</p>
-                <ul className="space-y-2.5">
-                  {cat.items.map(([name, lvl]) => (
-                    <li key={name} className="flex items-center justify-between gap-3 border-b border-white/[0.05] pb-2.5 last:border-0 last:pb-0">
-                      <span className="text-sm font-medium text-slate-200">{name}</span>
-                      {lvl && <Tag tone={lvl === "Editor" ? "dim" : "warm"} className="shrink-0">{lvl}</Tag>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+        {/* ------- four main visual groups (balanced 2-column desktop grid) ------- */}
+        {mainCategories.length > 0 && (
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-6",
+              mainCategories.length > 1
+                ? "lg:auto-rows-fr lg:grid-cols-2"
+                : "mx-auto max-w-2xl"
+            )}
+          >
+            {mainCategories.map((cat, bayIdx) => {
+              const count = skillsByCategory[cat.id].length;
+              return (
+                <Reveal
+                  key={cat.id}
+                  delay={0.04 * bayIdx}
+                  className="h-full"
+                >
+                  <div className="flex h-full flex-col rounded-3xl border border-white/[0.08] bg-ink-900/45 p-5 sm:p-6">
+                    <div className="mb-5 flex items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-cyanx/80">
+                          {cat.bay} {"//"} {cat.label}
+                        </p>
+                        <h3 className="mt-1 font-display text-xl font-bold text-slate-100">
+                          {cat.label}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-slate-400">
+                          {cat.subtitle}
+                        </p>
+                      </div>
+                      <Tag tone="dim" className="shrink-0">
+                        {String(count).padStart(2, "0")} SKILLS
+                      </Tag>
+                    </div>
 
-        {/* soft skills */}
+                    {renderMainCategoryContent(cat)}
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ------- compact secondary tools & CS strip (6 skills) ------- */}
+        {showToolsStrip && toolsCategory && (
+          <Reveal delay={0.08}>
+            <div className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.015] p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-cyanx/75">
+                    {toolsCategory.bay} {"//"} {toolsCategory.label}
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    {toolsCategory.subtitle}
+                  </span>
+                </div>
+                <Tag tone="dim">
+                  {String(skillsByCategory["tools-cs"].length).padStart(2, "0")}{" "}
+                  SKILLS
+                </Tag>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+                {skillsByCategory["tools-cs"].map((skill, idx) => (
+                  <SkillCard
+                    key={skill.id}
+                    skill={skill}
+                    index={idx + 16}
+                    variant="compact"
+                    isActive={activeSkillId === skill.id}
+                    reducedMotion={reducedMotion}
+                    onActivate={handleActivate}
+                    onDeactivate={handleDeactivate}
+                    onToggleTouch={handleToggleTouch}
+                  />
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        )}
+
+        {/* ------- soft skills ------- */}
         <Reveal delay={0.1}>
-          <div className="mt-6 rounded-2xl border border-white/[0.07] bg-gradient-to-r from-white/[0.03] via-cyan-400/[0.04] to-white/[0.03] p-6">
+          <div className="mt-8 rounded-2xl border border-white/[0.07] bg-gradient-to-r from-white/[0.03] via-cyan-400/[0.04] to-white/[0.03] p-6">
             <p className="mb-4 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-amber-300/80">
               Human Subroutines — Soft Skills
             </p>
@@ -226,7 +420,10 @@ export default function SkillsFactory() {
                   key={sk.label}
                   className="group flex items-center gap-2 rounded-full border border-white/10 bg-ink-900/60 px-4 py-2 text-[13px] font-medium text-slate-300 transition-all duration-300 hover:border-amber-400/40 hover:text-amber-100 hover:shadow-[0_0_22px_-6px_rgba(251,191,36,0.5)]"
                 >
-                  <sk.icon size={14} className="text-amberx transition-transform duration-300 group-hover:scale-110" />
+                  <sk.icon
+                    size={14}
+                    className="text-amberx transition-transform duration-300 group-hover:scale-110"
+                  />
                   {sk.label}
                 </span>
               ))}
