@@ -1,11 +1,13 @@
 .pj-carousel {
+  --pj-stage-height: 690px;
   --pj-side-shift: clamp(340px, 40vw, 540px);
   position: relative;
+  margin-top: -2rem;
 }
 
 .pj-carousel-stage {
   position: relative;
-  height: 690px;
+  height: var(--pj-stage-height);
   overflow: hidden;
   perspective: 1400px;
   perspective-origin: center;
@@ -42,6 +44,13 @@
   will-change: transform, opacity;
 }
 
+.pj-carousel-slide-motion {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 .pj-carousel-slide--active {
   --pj-offset: 0px;
   --pj-depth: 0px;
@@ -70,6 +79,26 @@
   z-index: 1;
   opacity: 0.68;
   filter: saturate(0.76);
+}
+
+.pj-carousel-slide--distant-previous {
+  --pj-offset: calc(0px - var(--pj-side-shift) - var(--pj-side-shift));
+  --pj-depth: -180px;
+  --pj-rotate: 12deg;
+  --pj-scale: 0.68;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pj-carousel-slide--distant-next {
+  --pj-offset: calc(var(--pj-side-shift) + var(--pj-side-shift));
+  --pj-depth: -180px;
+  --pj-rotate: -12deg;
+  --pj-scale: 0.68;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .pj-carousel-stage.is-dragging .pj-carousel-slide {
@@ -197,23 +226,71 @@
   text-transform: uppercase;
 }
 
-@media (max-width: 1023px) {
-  .pj-carousel {
-    --pj-side-shift: calc(50% - 80px);
+@keyframes pj-idle-3d {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
   }
 
-  .pj-carousel-stage {
-    height: 620px;
+  50% {
+    transform: translate3d(0, -2px, 2px) rotateX(0.25deg) rotateY(0.35deg);
+  }
+}
+
+@media (min-width: 1024px) {
+  .pj-carousel {
+    --pj-stage-height: 600px;
+  }
+
+  .pj-carousel-controls {
+    margin-top: 1rem;
+  }
+
+  .pj-carousel-control {
+    position: absolute;
+    top: calc((var(--pj-stage-height) - 44px) / 2);
+    z-index: 4;
+  }
+
+  .pj-carousel-control:first-child {
+    left: 12px;
+  }
+
+  .pj-carousel-control:last-child {
+    right: 12px;
+  }
+
+  .pj-carousel-slide-motion {
+    animation: pj-idle-3d 9s ease-in-out infinite;
+  }
+
+  .pj-carousel-slide--previous .pj-carousel-slide-motion {
+    animation-delay: -3s;
+  }
+
+  .pj-carousel-slide--next .pj-carousel-slide-motion {
+    animation-delay: -6s;
+  }
+
+  .pj-carousel:hover .pj-carousel-slide-motion,
+  .pj-carousel:focus-within .pj-carousel-slide-motion,
+  .pj-carousel.is-modal-open .pj-carousel-slide-motion,
+  .pj-carousel-stage.is-dragging .pj-carousel-slide-motion {
+    animation-play-state: paused;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pj-carousel {
+    --pj-stage-height: 620px;
+    --pj-side-shift: calc(50% - 80px);
   }
 }
 
 @media (max-width: 639px) {
   .pj-carousel {
+    --pj-stage-height: 460px;
     --pj-side-shift: 72px;
-  }
-
-  .pj-carousel-stage {
-    height: 460px;
   }
 
   .pj-screenshot-toggle {
@@ -230,14 +307,28 @@
     width: calc(100% - 5.25rem);
     display: flex;
     align-items: center;
+    transition-duration: 420ms;
+  }
+
+  .pj-carousel-slide-motion {
+    height: auto;
   }
 
   .pj-carousel-stage .pj-card {
     height: auto;
+    min-height: 400px;
+  }
+
+  .pj-carousel-stage .pj-project-image {
+    width: 100%;
+    min-height: 148px;
+    max-height: 180px;
+    aspect-ratio: 1.4;
+    flex: 0 0 auto;
   }
 
   .pj-carousel-stage .pj-card-content {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     padding-block: 2rem;
   }
 
@@ -270,13 +361,36 @@
 }
 
 @media (max-width: 380px) {
-  .pj-carousel-stage {
-    height: 390px;
+  .pj-carousel {
+    --pj-stage-height: 470px;
   }
 
-  .pj-card-description,
-  .pj-card-tech {
-    display: none;
+  .pj-carousel-stage .pj-card {
+    min-height: 430px;
+  }
+
+  .pj-carousel-stage .pj-project-image {
+    height: 172px;
+    min-height: 172px;
+    max-height: 172px;
+    aspect-ratio: auto;
+  }
+
+  .pj-carousel-stage .pj-card-content {
+    justify-content: space-between;
+    padding-block: 1rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .pj-carousel {
+    --pj-stage-height: 480px;
+  }
+
+  .pj-carousel-stage .pj-project-image {
+    height: 180px;
+    min-height: 180px;
+    max-height: 180px;
   }
 }
 
@@ -293,10 +407,18 @@
   transition-duration: 0.01ms !important;
 }
 
+.pj-carousel.is-reduced-motion .pj-carousel-slide-motion {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pj-carousel-slide,
   .pj-carousel-control,
   .pj-screenshot {
     transition-duration: 0.01ms !important;
+  }
+
+  .pj-carousel-slide-motion {
+    animation: none !important;
   }
 }

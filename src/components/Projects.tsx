@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, X } from "lucide-react";
 import { SectionHeading, Tag } from "./ui";
@@ -847,10 +847,12 @@ export default function Projects() {
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     pointerId: number;
+    pointerType: string;
     startX: number;
     startY: number;
     moved: boolean;
   } | null>(null);
+  const settleTouchRef = useRef(false);
   const suppressClickRef = useRef(false);
   const clickResetTimerRef = useRef<number | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
@@ -862,6 +864,16 @@ export default function Projects() {
     ) % PROJECTS.length);
   }, []);
 
+  useLayoutEffect(() => {
+    if (!settleTouchRef.current) return;
+    settleTouchRef.current = false;
+
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.classList.remove("is-dragging");
+    stage.style.setProperty("--pj-drag-x", "0px");
+  }, [activeIndex]);
+
   const handlePointerDown = useCallback((event: PointerEvent) => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, a"))) {
       return;
@@ -870,6 +882,7 @@ export default function Projects() {
     dragCleanupRef.current?.();
     dragRef.current = {
       pointerId: event.pointerId,
+      pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
       moved: false,
@@ -905,22 +918,37 @@ export default function Projects() {
       const drag = dragRef.current;
       if (!drag || pointerEvent.pointerId !== drag.pointerId) return;
       const deltaX = pointerEvent.clientX - drag.startX;
+      const shouldNavigate = drag.moved
+        && Math.abs(deltaX) >= Math.max(48, stage.clientWidth * 0.055);
+
+      const suppressClick = () => {
+        suppressClickRef.current = true;
+        if (clickResetTimerRef.current !== null) {
+          window.clearTimeout(clickResetTimerRef.current);
+        }
+        clickResetTimerRef.current = window.setTimeout(() => {
+          suppressClickRef.current = false;
+          clickResetTimerRef.current = null;
+        }, 100);
+      };
+
       dragRef.current = null;
       cleanup();
+
+      if (drag.pointerType === "touch" && shouldNavigate) {
+        suppressClick();
+        settleTouchRef.current = true;
+        navigate(deltaX < 0 ? 1 : -1);
+        return;
+      }
+
       stage.classList.remove("is-dragging");
       stage.style.setProperty("--pj-drag-x", "0px");
 
       if (!drag.moved) return;
-      suppressClickRef.current = true;
-      if (clickResetTimerRef.current !== null) {
-        window.clearTimeout(clickResetTimerRef.current);
-      }
-      clickResetTimerRef.current = window.setTimeout(() => {
-        suppressClickRef.current = false;
-        clickResetTimerRef.current = null;
-      }, 100);
+      suppressClick();
 
-      if (Math.abs(deltaX) < Math.max(48, stage.clientWidth * 0.055)) return;
+      if (!shouldNavigate) return;
       navigate(deltaX < 0 ? 1 : -1);
     };
 
@@ -966,19 +994,20 @@ export default function Projects() {
     return () => stage.removeEventListener("pointerdown", handlePointerDown);
   }, [handlePointerDown]);
 
-  const visibleSlides = [-1, 0, 1].map((offset) => {
-    const projectIndex = (
-      activeIndex + offset + PROJECTS.length
-    ) % PROJECTS.length;
+  const visibleSlides = PROJECTS.map((project, projectIndex) => {
+    let offset = projectIndex - activeIndex;
+    if (offset > PROJECTS.length / 2) offset -= PROJECTS.length;
+    else if (offset < -PROJECTS.length / 2) offset += PROJECTS.length;
+
     return {
       offset,
       projectIndex,
-      project: PROJECTS[projectIndex],
+      project,
     };
   });
 
   return (
-    <section id="projects" className="relative py-14 md:py-16">
+    <section id="projects" className="relative py-10 md:py-12">
       <div className="pointer-events-none absolute -left-40 top-1/3 h-96 w-96 rounded-full bg-cyanx/[0.05] blur-[130px]" />
       <div className="relative mx-auto max-w-7xl px-6">
         <SectionHeading
@@ -989,7 +1018,7 @@ export default function Projects() {
           blurb="Practical builds from my learning journey — every project here started as a concept I wanted to understand, and shipped as working code."
         />
 
-        <div className={`pj-carousel ${reducedMotion ? "is-reduced-motion" : ""}`}>
+        <div className={`pj-carousel ${reducedMotion ? "is-reduced-motion" : ""} ${activeProject ? "is-modal-open" : ""}`}>
           <div
             ref={stageRef}
             className="pj-carousel-stage"
@@ -1001,7 +1030,15 @@ export default function Projects() {
           >
             {visibleSlides.map(({ offset, projectIndex, project }) => {
               const isActive = offset === 0;
-              const slidePosition = offset < 0 ? "previous" : offset > 0 ? "next" : "active";
+              const slidePosition = offset === 0
+                ? "active"
+                : offset === -1
+                  ? "previous"
+                  : offset === 1
+                    ? "next"
+                    : offset < 0
+                      ? "distant-previous"
+                      : "distant-next";
               return (
                 <div
                   key={project.id}
@@ -1011,14 +1048,16 @@ export default function Projects() {
                   aria-label={`${projectIndex + 1} of ${PROJECTS.length}: ${project.title}`}
                   aria-hidden={!isActive}
                 >
-                  <ProjectCard
-                    project={project}
-                    index={projectIndex}
-                    isActive={isActive}
-                    onOpen={setActiveProject}
-                    onActivate={setActiveIndex}
-                    suppressClickRef={suppressClickRef}
-                  />
+                  <div className="pj-carousel-slide-motion">
+                    <ProjectCard
+                      project={project}
+                      index={projectIndex}
+                      isActive={isActive}
+                      onOpen={setActiveProject}
+                      onActivate={setActiveIndex}
+                      suppressClickRef={suppressClickRef}
+                    />
+                  </div>
                 </div>
               );
             })}
