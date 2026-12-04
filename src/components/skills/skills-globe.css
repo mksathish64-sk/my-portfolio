@@ -1,0 +1,205 @@
+.skill-globe-stage {
+  --skill-globe-radius: min(174px, 36vw);
+  --skill-globe-particle-radius: calc(var(--skill-globe-radius) - 7px);
+  position: relative;
+  width: min(460px, 100%);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  perspective: 1000px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior-x: contain;
+  outline: none;
+}
+
+.skill-globe-stage::before {
+  position: absolute;
+  inset: 5%;
+  border: 1px solid rgb(56 189 248 / 0.12);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 29%, rgb(34 211 238 / 0.1), transparent 34%),
+    radial-gradient(circle at 50% 50%, rgb(14 165 233 / 0.07), transparent 70%);
+  box-shadow:
+    inset 0 0 44px rgb(34 211 238 / 0.06),
+    0 0 80px rgb(14 165 233 / 0.08);
+  content: "";
+  pointer-events: none;
+}
+
+.skill-globe-stage::after {
+  position: absolute;
+  inset: 22% 4%;
+  border: 1px solid rgb(125 211 252 / 0.1);
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  content: "";
+  pointer-events: none;
+}
+
+.skill-globe-stage:focus-visible {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(34 211 238 / 0.45);
+}
+
+.skill-globe-rotator {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.skill-globe-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 8px;
+  height: 8px;
+  place-items: center;
+  backface-visibility: hidden;
+  opacity: 0.2;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.skill-globe-particle-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 7px rgb(34 211 238 / 0.5);
+  transform: scale(var(--skill-depth-scale, 0.9));
+}
+
+.skill-globe-particle--1 .skill-globe-particle-dot {
+  background: #7dd3fc;
+  box-shadow: 0 0 7px rgb(56 189 248 / 0.45);
+}
+
+.skill-globe-particle--2 .skill-globe-particle-dot {
+  background: #38bdf8;
+  box-shadow: 0 0 7px rgb(14 165 233 / 0.45);
+}
+
+.skill-globe-particle--3 .skill-globe-particle-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgb(251 191 36 / 0.32);
+}
+
+.skill-globe-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  backface-visibility: hidden;
+  opacity: 0.7;
+  transition: opacity 100ms linear;
+  will-change: opacity;
+}
+
+.skill-globe-icon {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border: 1px solid rgb(148 197 255 / 0.14);
+  border-radius: 17px;
+  background:
+    linear-gradient(145deg, rgb(10 23 48 / 0.96), rgb(3 8 18 / 0.94));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.035),
+    0 8px 26px rgb(3 8 18 / 0.35);
+  transform: scale(var(--skill-depth-scale, 0.9));
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.skill-globe-item:hover .skill-globe-icon {
+  border-color: rgb(34 211 238 / 0.48);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 24px rgb(34 211 238 / 0.17);
+}
+
+.skill-globe-brand {
+  display: block;
+  width: 31px;
+  height: 31px;
+}
+
+.skill-globe-brand > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skill-globe-concept {
+  width: 29px;
+  height: 29px;
+}
+
+.skill-globe-hint {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: rgb(148 163 184 / 0.65);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.skill-globe-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.skill-globe-stage:not(.is-dragging) {
+  cursor: grab;
+}
+
+.skill-globe-stage.is-reduced-motion .skill-globe-item,
+.skill-globe-stage.is-reduced-motion .skill-globe-icon {
+  transition: none;
+}
+
+@media (max-width: 639px) {
+  .skill-globe-stage {
+    --skill-globe-radius: min(144px, 36vw);
+  }
+
+  .skill-globe-item {
+    width: 44px;
+    height: 44px;
+  }
+
+  .skill-globe-icon {
+    border-radius: 14px;
+  }
+
+  .skill-globe-brand {
+    width: 26px;
+    height: 26px;
+  }
+
+  .skill-globe-concept {
+    width: 25px;
+    height: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-globe-item,
+  .skill-globe-icon {
+    transition: none;
+  }
+}
