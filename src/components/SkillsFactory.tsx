@@ -244,7 +244,7 @@ export default function SkillsFactory() {
     <section
       id="skills"
       ref={sectionRef}
-      className="relative overflow-hidden py-28 md:py-36"
+      className="relative overflow-hidden py-14 md:py-16"
     >
       <div className="absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-volt-500/[0.05] blur-[140px]" />
 

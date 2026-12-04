@@ -49,7 +49,7 @@ const CERTS: Cert[] = [
 
 export default function Certifications() {
   return (
-    <section id="certifications" className="relative py-28 md:py-32">
+    <section id="certifications" className="relative py-14 md:py-16">
       <div className="mx-auto max-w-7xl px-6">
         <SectionHeading
           index="04"

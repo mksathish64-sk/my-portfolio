@@ -39,7 +39,7 @@ export default function Education() {
   const fill = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
 
   return (
-    <section id="education" className="relative py-28 md:py-36">
+    <section id="education" className="relative py-14 md:py-16">
       <div className="absolute right-0 top-10 h-80 w-80 rounded-full bg-amberx/[0.04] blur-[120px]" />
       <div className="mx-auto max-w-7xl px-6">
         <SectionHeading

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { ArrowDown, Download, FolderGit2, ScanFace } from "lucide-react";
+import { GithubIcon } from "./icons";
+import { GITHUB_PROFILE_URL } from "../lib/links";
 
 const ROLES = [
   "Computer Science Engineering Student",
@@ -159,12 +161,22 @@ export default function Hero() {
               <span className="relative">Explore My Work</span>
             </a>
             <a
-              href="/Sathish_Kumar_M_Resume.pdf"
-              download="Sathish_Kumar_M_Resume.pdf"
+              href="/resume.pdf"
+              download="Sathish-Resume.pdf"
               className="group inline-flex items-center gap-2.5 rounded-xl border border-amber-400/35 bg-amber-400/[0.06] px-7 py-3.5 text-sm font-semibold text-amber-200 backdrop-blur transition-all duration-300 hover:border-amber-400/60 hover:bg-amber-400/[0.14] hover:shadow-[0_0_30px_-6px_rgba(251,191,36,0.5)]"
             >
               <Download size={16} className="transition-transform group-hover:translate-y-0.5" />
               Download Resume
+            </a>
+            <a
+              href={GITHUB_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              title="GitHub profile"
+              className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition-all hover:border-cyan-400/40 hover:bg-cyan-400/[0.08] hover:text-cyanx focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+            >
+              <GithubIcon size={19} />
             </a>
           </motion.div>
 
@@ -177,7 +189,7 @@ export default function Hero() {
             {[
               ["CGPA", "9.0 / 10"],
               ["CLASS OF", "2028"],
-              ["PROJECTS", "05"],
+              ["PROJECTS", "06"],
               ["MODE", "LEARNING"],
             ].map(([k, v]) => (
               <span key={k} className="flex items-center gap-2">

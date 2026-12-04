@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Copy, Check, Mail, Send, Radio, Lock } from "lucide-react";
+import { Copy, Check, Mail, Send, Radio } from "lucide-react";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { Reveal, SectionHeading } from "./ui";
 import { GithubIcon, LinkedinIcon } from "./icons";
+import { GITHUB_PROFILE_URL } from "../lib/links";
 
 const EMAIL = "mksathish64@gmail.com";
 const LINKEDIN = "https://www.linkedin.com/in/sathishkumar-m-708000329";
@@ -106,7 +107,7 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="relative overflow-hidden py-28 md:py-36">
+    <section id="contact" className="relative overflow-hidden py-14 md:py-16">
       <ConnectionLines />
       <div className="absolute left-1/2 top-1/2 h-96 w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-volt-500/[0.06] blur-[140px]" />
 
@@ -165,18 +166,26 @@ export default function Contact() {
             </Reveal>
 
             <Reveal delay={0.16}>
-              <div className="glass relative flex items-center gap-4 rounded-2xl border-dashed p-5 opacity-80">
+              <a
+                href={GITHUB_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub profile"
+                className="glass group flex items-center gap-4 rounded-2xl p-5 transition-all duration-300 hover:border-cyan-400/35 hover:shadow-[0_20px_60px_-20px_rgba(34,211,238,0.4)]"
+              >
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.04] text-slate-400">
                   <GithubIcon size={19} />
                 </span>
                 <div className="flex-1">
                   <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-slate-500">GitHub</p>
-                  <p className="text-[15px] font-semibold text-slate-300">Profile link coming soon</p>
+                  <p className="text-[15px] font-semibold text-slate-100 transition-colors group-hover:text-cyanx">
+                    mksathish64-sk
+                  </p>
                 </div>
-                <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[9px] tracking-widest text-slate-500">
-                  <Lock size={10} /> PLACEHOLDER
+                <span className="font-mono text-[10px] tracking-widest text-slate-500 transition-colors group-hover:text-cyanx">
+                  VIEW PROFILE →
                 </span>
-              </div>
+              </a>
             </Reveal>
 
             <Reveal delay={0.24}>

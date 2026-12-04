@@ -184,7 +184,7 @@ export default function PortfolioLikes() {
   };
 
   return (
-    <section className="mx-auto flex max-w-xl items-center justify-between gap-5 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 shadow-[0_20px_60px_-35px_rgba(34,211,238,0.45)]">
+    <section className="mx-auto my-8 flex max-w-xl items-center justify-between gap-5 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 shadow-[0_20px_60px_-35px_rgba(34,211,238,0.45)]">
       <div className="min-w-0">
         <p className="font-display text-sm font-semibold text-slate-200">Enjoyed my portfolio?</p>
         <p className="mt-1 font-mono text-[10px] tracking-wider text-slate-500">LEAVE A LIKE AND SHOW YOUR SUPPORT</p>

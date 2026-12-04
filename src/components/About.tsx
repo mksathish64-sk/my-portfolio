@@ -63,7 +63,7 @@ function ScoreBar({ label, value, delay }: { label: string; value: number; delay
 
 export default function About() {
   return (
-    <section id="about" className="relative py-28 md:py-36">
+    <section id="about" className="relative py-14 md:py-16">
       <div className="absolute right-0 top-1/4 h-96 w-96 rounded-full bg-volt-500/[0.05] blur-[130px]" />
       <div className="mx-auto max-w-7xl px-6">
         <SectionHeading

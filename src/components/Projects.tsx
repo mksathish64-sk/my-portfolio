@@ -1,170 +1,986 @@
-import type { ReactElement } from "react";
-import { ArrowRight, BrainCircuit, Database, AppWindow, Braces, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
-import { Reveal, SectionHeading, Tag } from "./ui";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, X } from "lucide-react";
+import { SectionHeading, Tag } from "./ui";
 import "./projects.css";
 
-const MONO = "JetBrains Mono, monospace";
-
-/* ---------- miniature animated preview visuals ---------- */
-
-function SmsVisual() {
-  return (
-    <svg viewBox="0 0 360 170" className="pj-visual h-full w-full">
-      <rect x="20" y="18" width="320" height="134" rx="10" fill="#081226" stroke="rgba(125,211,252,0.25)" />
-      <rect x="20" y="18" width="320" height="20" rx="10" fill="#0a1932" />
-      {[0, 1, 2].map((i) => (
-        <circle key={i} cx={33 + i * 9} cy="28" r="2.4" fill={["#f87171", "#fbbf24", "#34d399"][i]} opacity="0.8" />
-      ))}
-      <text x="180" y="32" textAnchor="middle" fontFamily={MONO} fontSize="7" fill="#5b7a9d">StudentManager.java</text>
-      <rect x="34" y="50" width="292" height="14" rx="3" fill="rgba(56,189,248,0.12)" />
-      {["ID", "NAME", "DEPT", "CGPA"].map((h, i) => (
-        <text key={h} x={48 + i * 76} y="60" fontFamily={MONO} fontSize="6.5" fill="#7dd3fc">{h}</text>
-      ))}
-      {[0, 1, 2, 3].map((r) => (
-        <g key={r}>
-          <rect x="34" y={70 + r * 20} width="292" height="14" rx="3" fill={r % 2 ? "rgba(125,211,252,0.04)" : "transparent"} stroke="rgba(125,211,252,0.07)" />
-          {[0, 1, 2, 3].map((c) => (
-            <rect key={c} x={44 + c * 76} y={74.5 + r * 20} width={46 - c * 6} height="5" rx="2.5" fill="#26507e" opacity="0.8" />
-          ))}
-        </g>
-      ))}
-      <rect x="34" y="70" width="292" height="14" rx="3" fill="none" stroke="#fbbf24" strokeWidth="1" className="pj-sweep" opacity="0.7" />
-    </svg>
-  );
-}
-
-function JavaFxVisual() {
-  return (
-    <svg viewBox="0 0 360 170" className="pj-visual h-full w-full">
-      <rect x="45" y="16" width="270" height="138" rx="10" fill="#081226" stroke="rgba(125,211,252,0.25)" />
-      <rect x="45" y="16" width="270" height="22" rx="10" fill="#0a1932" />
-      <text x="180" y="30.5" textAnchor="middle" fontFamily={MONO} fontSize="7" fill="#5b7a9d">JavaFX Application</text>
-      <circle cx="58" cy="27" r="2.4" fill="#f87171" opacity="0.8" />
-      <rect x="60" y="52" width="72" height="22" rx="6" fill="#0e7490" stroke="#22d3ee" />
-      <text x="96" y="66" textAnchor="middle" fontFamily={MONO} fontSize="7" fill="#e0f2fe">BUTTON</text>
-      <rect x="142" y="52" width="72" height="22" rx="6" fill="transparent" stroke="rgba(125,211,252,0.4)" />
-      <text x="178" y="66" textAnchor="middle" fontFamily={MONO} fontSize="7" fill="#7dd3fc">EVENT</text>
-      {/* slider */}
-      <line x1="60" y1="96" x2="300" y2="96" stroke="rgba(125,211,252,0.25)" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="60" cy="96" r="7" fill="#fbbf24" className="pj-slider" />
-      {/* checkbox */}
-      <rect x="60" y="114" width="14" height="14" rx="4" fill="none" stroke="rgba(125,211,252,0.5)" />
-      <path d="M63 121 l3 3 l6 -7" fill="none" stroke="#34d399" strokeWidth="2" strokeLinecap="round" className="pj-toggle" />
-      <rect x="82" y="118" width="70" height="6" rx="3" fill="#26507e" />
-      <rect x="220" y="112" width="80" height="30" rx="6" fill="rgba(251,191,36,0.08)" stroke="rgba(251,191,36,0.35)" />
-      <text x="260" y="131" textAnchor="middle" fontFamily={MONO} fontSize="7" fill="#fde68a">UI CONTROLS</text>
-    </svg>
-  );
-}
-
-function ApiVisual() {
-  const methods = ["GET", "POST", "PUT", "DELETE"];
-  const colors = ["#34d399", "#fbbf24", "#38bdf8", "#f87171"];
-  return (
-    <svg viewBox="0 0 360 170" className="pj-visual h-full w-full">
-      <text x="30" y="30" fontFamily={MONO} fontSize="7.5" fill="#5b7a9d">/api/tasks — REST</text>
-      {methods.map((m, i) => (
-        <g key={m} className="pj-method" style={{ animationDelay: `${i * 1.2}s` }}>
-          <rect x="26" y={46 + i * 28} width={m.length > 3 ? 64 : 50} height="19" rx="5" fill="none" stroke={colors[i]} strokeWidth="1.2" />
-          <text x={26 + (m.length > 3 ? 32 : 25)} y={59 + i * 28} textAnchor="middle" fontFamily={MONO} fontSize="7" fill={colors[i]}>{m}</text>
-          <path d={`M${m.length > 3 ? 90 : 76} ${56 + i * 28} H 168`} stroke={colors[i]} strokeWidth="1" className="pj-flow" opacity="0.55" />
-        </g>
-      ))}
-      {/* JSON block */}
-      <rect x="172" y="44" width="162" height="108" rx="8" fill="#081226" stroke="rgba(125,211,252,0.3)" />
-      <text x="184" y="62" fontFamily={MONO} fontSize="7.5" fill="#fbbf24">{"{"}</text>
-      <text x="194" y="78" fontFamily={MONO} fontSize="7" fill="#7dd3fc">"task": "lab work",</text>
-      <text x="194" y="94" fontFamily={MONO} fontSize="7" fill="#7dd3fc">"done": false,</text>
-      <text x="194" y="110" fontFamily={MONO} fontSize="7" fill="#7dd3fc">"tested": "postman"</text>
-      <text x="184" y="126" fontFamily={MONO} fontSize="7.5" fill="#fbbf24">{"}"}</text>
-      <circle cx="318" cy="56" r="3.5" fill="#34d399" className="pj-node" />
-      <text x="306" y="72" fontFamily={MONO} fontSize="6" fill="#34d399">200 OK</text>
-    </svg>
-  );
-}
-
-function AndroidVisual() {
-  return (
-    <svg viewBox="0 0 360 170" className="pj-visual h-full w-full">
-      <rect x="128" y="10" width="104" height="152" rx="16" fill="#081226" stroke="rgba(125,211,252,0.35)" strokeWidth="1.5" />
-      <rect x="156" y="18" width="48" height="5" rx="2.5" fill="rgba(125,211,252,0.3)" />
-      <text x="180" y="66" textAnchor="middle" fontFamily={MONO} fontSize="16" fill="#e0f2fe" fontWeight="600">07:00</text>
-      <text x="180" y="80" textAnchor="middle" fontFamily={MONO} fontSize="6.5" fill="#5b7a9d">STUDY REMINDER</text>
-      {/* bell */}
-      <g transform="translate(180 104)" className="pj-bell">
-        <path d="M-9 8 a9 9 0 0 1 18 0 l-2 -4 a7 7 0 0 0 -14 0 Z" fill="#fbbf24" />
-        <path d="M-11 8 h22" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="0" cy="12" r="2.4" fill="#fde68a" />
-        <line x1="0" y1="-10" x2="0" y2="-4" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
-      </g>
-      <rect x="146" y="134" width="68" height="14" rx="7" fill="rgba(52,211,153,0.15)" stroke="rgba(52,211,153,0.5)" />
-      <circle cx="206" cy="141" r="4.5" fill="#34d399" className="pj-node" />
-      <text x="162" y="144.5" fontFamily={MONO} fontSize="6" fill="#a7f3d0">ALARM ON</text>
-      {/* side decor */}
-      {[64, 82, 100].map((y, i) => (
-        <rect key={i} x="62" y={y} width={34 - i * 8} height="5" rx="2.5" fill="#26507e" className="pj-node" style={{ animationDelay: `${i * 0.5}s` }} />
-      ))}
-      <text x="62" y="128" fontFamily={MONO} fontSize="6.5" fill="#5b7a9d">JAVA · ANDROID</text>
-    </svg>
-  );
-}
-
-/* ---------- data ---------- */
-
 type Project = {
-  idx: string;
+  id: string;
   title: string;
   category: string;
-  desc: string;
+  cover: string;
+  screenshot: string;
+  shortDescription: string;
+  details: string[];
   stack: string[];
-  icon: LucideIcon;
-  Visual: () => ReactElement;
+  features: string[];
+  architecture?: string[];
+  liveUrl: string;
+  githubUrl: string;
 };
 
-const GRID: Project[] = [
+const PROJECTS: Project[] = [
   {
-    idx: "P-02",
-    title: "Student Management System",
-    category: "Java Application Development",
-    desc: "A Java application to manage student details — built around object-oriented programming concepts like encapsulation, classes and clean data handling.",
-    stack: ["Java", "OOP"],
-    icon: Database,
-    Visual: SmsVisual,
+    id: "neural-playground",
+    title: "Neural Network Playground",
+    category: "AI / Machine Learning",
+    cover: "/images/projects/covers/neural-playground-cover.png",
+    screenshot: "/images/projects/screenshots/neural-playground.png",
+    shortDescription:
+      "An interactive learning platform designed to make neural network concepts easier to explore through visual experimentation.",
+    details: [
+      "Neural Network Playground is an interactive web-based learning tool that helps users explore and understand neural network concepts.",
+      "It provides a visual environment for experimenting with neural networks and understanding how information flows through a network. The project aims to make machine learning concepts more approachable through practical interaction and visualization.",
+    ],
+    stack: [],
+    features: [
+      "Interactive environment for exploring neural network concepts.",
+      "Visualizes how information flows through a network.",
+      "Supports practical experimentation as a learning experience.",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/neural-playground",
   },
   {
-    idx: "P-03",
-    title: "JavaFX Desktop Application",
-    category: "Desktop Application Development",
-    desc: "A GUI-based desktop application built to understand UI components, layouts and event-driven programming in Java.",
-    stack: ["Java", "JavaFX", "Events"],
-    icon: AppWindow,
-    Visual: JavaFxVisual,
+    id: "fruit-cnn",
+    title: "Fruit Vision – Fruit CNN Classifier",
+    category: "AI / Deep Learning / Computer Vision",
+    cover: "/images/projects/covers/fruit-cnn-cover.png",
+    screenshot: "/images/projects/screenshots/fruit-cnn.png",
+    shortDescription:
+      "An image classification system that uses a Convolutional Neural Network to identify apples, mangoes and oranges.",
+    details: [
+      "Fruit Vision is a deep learning-based fruit image classification system that identifies Apple, Mango and Orange images using a trained Convolutional Neural Network.",
+      "The application includes a trained CNN model, a FastAPI backend, a web frontend and an interactive CNN visualization that demonstrates how an input image passes through the major stages of a convolutional neural network.",
+      "The application processes an uploaded image through convolution, ReLU activation, max pooling, flattening, dense layers and softmax classification. It then displays the predicted fruit, confidence and probability values for all three supported classes.",
+    ],
+    stack: ["Python", "TensorFlow", "CNN", "FastAPI", "HTML", "CSS", "JavaScript"],
+    features: [
+      "Upload a fruit image for classification.",
+      "Predict Apple, Mango or Orange.",
+      "Display prediction confidence and class probabilities.",
+      "Visualize the major stages of CNN processing.",
+    ],
+    architecture: [
+      "Input: 100 × 100 × 3",
+      "Conv2D: 32 filters",
+      "Max Pooling: 2 × 2",
+      "Conv2D: 64 filters",
+      "Max Pooling: 2 × 2",
+      "Conv2D: 128 filters",
+      "Max Pooling: 2 × 2",
+      "Flatten",
+      "Dense: 128 neurons",
+      "Dropout: 0.5",
+      "Softmax: 3 output classes",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/Fruit-classifier-CNN",
   },
   {
-    idx: "P-04",
-    title: "To-Do List API",
-    category: "Backend Development",
-    desc: "A RESTful API in Python performing CRUD operations on tasks — endpoints validated and tested using Postman.",
-    stack: ["Python", "REST API", "Postman"],
-    icon: Braces,
-    Visual: ApiVisual,
+    id: "trust-website",
+    title: "Trust Website",
+    category: "Full-Stack Web Development",
+    cover: "/images/projects/covers/trust-website-cover.png",
+    screenshot: "/images/projects/screenshots/trust-website.png",
+    shortDescription:
+      "A full-stack NGO management website featuring public information pages and an administrative dashboard for managing trust activities.",
+    details: [
+      "Trust Website is a complete website developed for managing trust and NGO activities. It provides public-facing pages where visitors can explore information about the organization, its programs, gallery and announcements, along with a contact form integrated with Telegram.",
+      "The project also includes a secure administrative panel that allows authorized administrators to manage the website's content and activities.",
+      "Administrators can perform CRUD operations on programs, upload and manage gallery images, publish announcements and events, view contact enquiries and upload PDF reports.",
+    ],
+    stack: [
+      "HTML5",
+      "CSS3",
+      "Vanilla JavaScript",
+      "Node.js",
+      "Express.js",
+      "MySQL",
+      "Multer",
+      "Helmet",
+      "bcryptjs",
+      "express-session",
+      "Telegram Bot API",
+    ],
+    features: [
+      "Public homepage with sliders and animations.",
+      "About Trust page, programs listing and image gallery.",
+      "Contact form with Telegram integration.",
+      "Secure admin-only login.",
+      "Program management with CRUD operations.",
+      "Gallery image upload and management.",
+      "Announcement and event publishing.",
+      "Contact enquiry management.",
+      "PDF report uploads.",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/Trust-website",
   },
   {
-    idx: "P-05",
-    title: "Student Alarm & Reminder App",
-    category: "Android Development",
-    desc: "An Android alarm and reminder application for students built with Java — schedules, alerts and task reminders.",
-    stack: ["Java", "Android"],
-    icon: Smartphone,
-    Visual: AndroidVisual,
+    id: "first-api",
+    title: "First API – Todo List API",
+    category: "Backend Development / API Development",
+    cover: "/images/projects/covers/first-api-cover.png",
+    screenshot: "/images/projects/screenshots/first-api.png",
+    shortDescription:
+      "A Python REST API built with FastAPI that supports creating, retrieving, updating and deleting Todo items.",
+    details: [
+      "Todo List API is a beginner backend development project built using Python and FastAPI. It demonstrates how RESTful API endpoints can be designed to manage Todo items through HTTP requests and JSON responses.",
+      "Each Todo item contains a title, description and completion status. The API supports creating new Todo items, retrieving all existing Todo items, retrieving a specific item by its ID, updating an item and deleting an item.",
+      "Pydantic models are used for request and response data validation. The current implementation stores Todo items in an in-memory Python dictionary and handles duplicate IDs and requests for unavailable items with appropriate HTTP errors.",
+      "This project demonstrates the fundamentals of REST API development, HTTP methods, endpoint design, request validation and backend data handling.",
+    ],
+    stack: ["Python", "FastAPI", "Pydantic"],
+    features: [
+      "Create Todo items using POST.",
+      "Retrieve all Todo items using GET.",
+      "Retrieve an individual Todo item by ID.",
+      "Update existing Todo items using PUT.",
+      "Delete Todo items using DELETE.",
+      "Validate request data using Pydantic.",
+      "Handle duplicate IDs and missing Todo items.",
+      "Store current data in an in-memory Python dictionary.",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/TodoListAPI",
+  },
+  {
+    id: "docker-hangman",
+    title: "Docker Project – Hangman Game",
+    category: "Python / Docker / Containerization",
+    cover: "/images/projects/covers/docker-project-cover.png",
+    screenshot: "/images/projects/screenshots/docker-project.png",
+    shortDescription:
+      "A Python-based Hangman word-guessing game packaged into a Docker image and published to Docker Hub.",
+    details: [
+      "This project is a simple Hangman word-guessing game developed using Python and containerized using Docker.",
+      "The primary purpose of the project was to understand the fundamentals of Docker and containerization by taking a Python application, writing a Dockerfile, building a Docker image, running the application inside a container and publishing the image to Docker Hub.",
+      "The application can be executed locally using Python or launched directly through its published Docker image: mksathish64/hangman-game:v1.",
+    ],
+    stack: ["Python", "Docker", "Dockerfile", "Docker Hub"],
+    features: [
+      "Python-based Hangman game.",
+      "Writing a Dockerfile and building Docker images.",
+      "Running containers and containerizing a Python application.",
+      "Publishing the Docker image to Docker Hub.",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/First-Docker-Image",
+  },
+  {
+    id: "javafx-browser",
+    title: "JavaFX Desktop Application – Simple Web Browser",
+    category: "Java / Desktop Application Development",
+    cover: "/images/projects/covers/javafx-app-cover.png",
+    screenshot: "/images/projects/screenshots/javafx-app.png",
+    shortDescription:
+      "A lightweight desktop web browser built with JavaFX, featuring essential browser navigation controls.",
+    details: [
+      "Simple Web Browser is a desktop application developed using JavaFX. It provides a basic browser experience through a graphical interface with an address bar and essential navigation controls.",
+      "Users can enter website addresses and navigate through web pages using the Back, Forward and Refresh controls. A Home button is also provided to open Google.",
+      "The project demonstrates Java desktop GUI development and the integration of browser navigation functionality within a JavaFX application.",
+    ],
+    stack: ["Java", "JavaFX", "JavaFX SDK", "JDK"],
+    features: [
+      "Address bar for entering website URLs.",
+      "Back navigation.",
+      "Forward navigation.",
+      "Refresh functionality.",
+      "Home button that opens Google.",
+    ],
+    liveUrl: "",
+    githubUrl: "https://github.com/mksathish64-sk/JavaFx-DesktopApplication",
   },
 ];
 
-export default function Projects() {
+type RevealPosition = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+};
+
+function createLiquidPath(
+  position: RevealPosition,
+  phase: number,
+  reducedMotion: boolean,
+  width: number,
+  height: number,
+  revealProgress: number
+) {
+  const { x, y, vx, vy } = position;
+  const speed = Math.min(Math.hypot(vx, vy) / 1.8, 1);
+  const direction = Math.atan2(vy, vx);
+  const progress = Math.max(0, Math.min(1, revealProgress));
+  const radius = Math.min(70, width * 0.38, height * 0.52) * progress;
+  const stretch = reducedMotion ? 0 : Math.min(speed * 4, 4) * progress;
+  const points = Array.from({ length: 32 }, (_, index) => {
+    const angle = (index / 32) * Math.PI * 2;
+    const organic = reducedMotion
+      ? 0.025 * Math.sin(angle * 3)
+      : 0.055 * Math.sin(angle * 3 + phase) +
+        0.032 * Math.sin(angle * 5 - phase * 0.78) +
+        0.018 * Math.cos(angle * 2 + phase * 1.25) +
+        Math.min(speed * 0.025, 0.025) * Math.cos(angle - direction);
+    const directionalStretch = stretch * Math.max(0, Math.cos(angle - direction));
+    const radiusAtAngle = Math.max(0, radius * (1 + organic) + directionalStretch);
+    return {
+      x: x + Math.cos(angle) * radiusAtAngle,
+      y: y + Math.sin(angle) * radiusAtAngle,
+    };
+  });
+
+  let path = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let index = 0; index < points.length; index += 1) {
+    const previous = points[(index - 1 + points.length) % points.length];
+    const start = points[index];
+    const end = points[(index + 1) % points.length];
+    const next = points[(index + 2) % points.length];
+    const controlOne = {
+      x: start.x + (end.x - previous.x) / 6,
+      y: start.y + (end.y - previous.y) / 6,
+    };
+    const controlTwo = {
+      x: end.x - (next.x - start.x) / 6,
+      y: end.y - (next.y - start.y) / 6,
+    };
+    path += ` C ${controlOne.x.toFixed(1)} ${controlOne.y.toFixed(1)}, ${controlTwo.x.toFixed(1)} ${controlTwo.y.toFixed(1)}, ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  }
+  return `${path} Z`;
+}
+
+function getRevealPosition(
+  event: ReactPointerEvent<HTMLDivElement>,
+  element: HTMLDivElement
+) {
+  const bounds = element.getBoundingClientRect();
+  return {
+    x: event.clientX - bounds.left,
+    y: event.clientY - bounds.top,
+  };
+}
+
+function ProjectCard({
+  project,
+  index,
+  isActive,
+  onOpen,
+  onActivate,
+  suppressClickRef,
+}: {
+  project: Project;
+  index: number;
+  isActive: boolean;
+  onOpen: (project: Project) => void;
+  onActivate: (index: number) => void;
+  suppressClickRef: { current: boolean };
+}) {
+  const [pointerReveal, setPointerReveal] = useState(false);
+  const [touchReveal, setTouchReveal] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const revealPathRef = useRef<SVGPathElement>(null);
+  const screenshotImageRef = useRef<HTMLImageElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const maskRef = useRef<SVGMaskElement>(null);
+  const sizeRef = useRef({ width: 400, height: 225 });
+  const frameRef = useRef<number | null>(null);
+  const targetRef = useRef<RevealPosition | null>(null);
+  const currentRef = useRef<RevealPosition>({ x: 0, y: 0, vx: 0, vy: 0 });
+  const pointerInsideRef = useRef(false);
+  const revealProgressRef = useRef(0);
+  const revealPhaseRef = useRef(0);
+  const lastAnimationTimeRef = useRef<number | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const animateRef = useRef<FrameRequestCallback>(() => {});
+  const maskId = `pj-liquid-mask-${project.id}`;
+  const filterId = `pj-liquid-filter-${project.id}`;
+
+  const updateRevealSize = (element: HTMLDivElement) => {
+    const bounds = element.getBoundingClientRect();
+    sizeRef.current = { width: bounds.width, height: bounds.height };
+    svgRef.current?.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+    maskRef.current?.setAttribute("width", String(bounds.width));
+    maskRef.current?.setAttribute("height", String(bounds.height));
+  };
+
+  const updateRevealShape = (
+    position: RevealPosition,
+    phase: number,
+    useReducedMotion: boolean,
+    revealProgress: number
+  ) => {
+    const path = createLiquidPath(
+      position,
+      phase,
+      useReducedMotion,
+      sizeRef.current.width,
+      sizeRef.current.height,
+      revealProgress
+    );
+    revealPathRef.current?.setAttribute("d", path);
+    const clipPath = `path("${path}")`;
+    screenshotImageRef.current?.style.setProperty("clip-path", clipPath);
+    screenshotImageRef.current?.style.setProperty("-webkit-clip-path", clipPath);
+    screenshotImageRef.current?.style.setProperty("--pj-liquid-x", `${position.x}px`);
+    screenshotImageRef.current?.style.setProperty("--pj-liquid-y", `${position.y}px`);
+  };
+
+  animateRef.current = (time) => {
+    frameRef.current = null;
+    if (!revealPathRef.current) return;
+
+    const current = currentRef.current;
+    const target = targetRef.current;
+    if (target) {
+      current.x += (target.x - current.x) * 0.42;
+      current.y += (target.y - current.y) * 0.42;
+      current.vx += (target.vx - current.vx) * 0.2;
+      current.vy += (target.vy - current.vy) * 0.2;
+      target.vx *= 0.78;
+      target.vy *= 0.78;
+    } else {
+      current.vx *= 0.78;
+      current.vy *= 0.78;
+    }
+
+    if (reducedMotion) {
+      const progress = pointerInsideRef.current ? 1 : 0;
+      revealProgressRef.current = progress;
+      updateRevealShape(current, 0, true, progress);
+      if (!pointerInsideRef.current) setPointerReveal(false);
+      return;
+    }
+
+    if (pointerInsideRef.current) {
+      if (lastAnimationTimeRef.current !== null) {
+        const elapsed = Math.min(
+          Math.max(time - lastAnimationTimeRef.current, 0),
+          32
+        );
+        revealPhaseRef.current += elapsed * 0.00075;
+      }
+      lastAnimationTimeRef.current = time;
+    } else {
+      lastAnimationTimeRef.current = null;
+    }
+
+    if (pointerInsideRef.current) {
+      revealProgressRef.current += (1 - revealProgressRef.current) * 0.11;
+    } else {
+      revealProgressRef.current *= 0.88;
+    }
+
+    updateRevealShape(current, revealPhaseRef.current, false, revealProgressRef.current);
+
+    const changingReveal = pointerInsideRef.current
+      ? revealProgressRef.current < 0.995
+      : revealProgressRef.current > 0.02;
+
+    if (pointerInsideRef.current || changingReveal) {
+      frameRef.current = requestAnimationFrame(animateRef.current);
+    } else {
+      revealProgressRef.current = 0;
+      lastAnimationTimeRef.current = null;
+      setPointerReveal(false);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (isActive) return;
+    pointerInsideRef.current = false;
+    revealProgressRef.current = 0;
+    lastAnimationTimeRef.current = null;
+    setPointerReveal(false);
+    setTouchReveal(false);
+    targetRef.current = null;
+    lastPointerRef.current = null;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+  }, [isActive]);
+
+  const handlePointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isActive || event.pointerType === "touch") return;
+    updateRevealSize(event.currentTarget);
+    const point = getRevealPosition(event, event.currentTarget);
+    const now = performance.now();
+    pointerInsideRef.current = true;
+    targetRef.current = { ...point, vx: 0, vy: 0 };
+    currentRef.current = { ...point, vx: 0, vy: 0 };
+    lastPointerRef.current = { ...point, time: now };
+    revealPhaseRef.current = 0;
+    lastAnimationTimeRef.current = null;
+    revealProgressRef.current = reducedMotion ? 1 : 0.05;
+    updateRevealShape(
+      currentRef.current,
+      0,
+      Boolean(reducedMotion),
+      revealProgressRef.current
+    );
+    setPointerReveal(true);
+    if (!reducedMotion && frameRef.current === null) {
+      frameRef.current = requestAnimationFrame(animateRef.current);
+    }
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isActive || event.pointerType === "touch") return;
+    updateRevealSize(event.currentTarget);
+    const point = getRevealPosition(event, event.currentTarget);
+    const now = performance.now();
+    const previous = lastPointerRef.current;
+    const elapsed = Math.max(now - (previous?.time ?? now), 8);
+    if (previous && !reducedMotion) {
+      revealPhaseRef.current += Math.hypot(
+        point.x - previous.x,
+        point.y - previous.y
+      ) * 0.012;
+    }
+    const velocity = {
+      vx: Math.max(-2, Math.min(2, (point.x - (previous?.x ?? point.x)) / elapsed)),
+      vy: Math.max(-2, Math.min(2, (point.y - (previous?.y ?? point.y)) / elapsed)),
+    };
+    const target = { ...point, ...velocity };
+    targetRef.current = target;
+    lastPointerRef.current = { ...point, time: now };
+
+    if (reducedMotion) {
+      currentRef.current = target;
+      revealProgressRef.current = 1;
+      updateRevealShape(target, 0, true, 1);
+      return;
+    }
+
+    if (frameRef.current === null) {
+      frameRef.current = requestAnimationFrame(animateRef.current);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    pointerInsideRef.current = false;
+    targetRef.current = null;
+    lastPointerRef.current = null;
+    if (reducedMotion) {
+      revealProgressRef.current = 0;
+      setPointerReveal(false);
+    }
+    if (frameRef.current !== null) {
+      if (reducedMotion) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    } else if (!reducedMotion && revealProgressRef.current > 0) {
+      frameRef.current = requestAnimationFrame(animateRef.current);
+    }
+  };
+
+  const revealed = pointerReveal || touchReveal;
+
   return (
-    <section id="projects" className="relative py-28 md:py-36">
-      <div className="absolute -left-40 top-1/3 h-96 w-96 rounded-full bg-cyanx/[0.05] blur-[130px]" />
-      <div className="mx-auto max-w-7xl px-6">
+      <article
+        className={`pj-card group flex h-full cursor-grab flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-ink-800/70 to-ink-900/60 transition-all duration-300 ${isActive ? "border-cyan-400/25 shadow-[0_24px_70px_-35px_rgba(34,211,238,0.32)]" : "hover:border-cyan-400/30"}`}
+        onClick={(event) => {
+          if (suppressClickRef.current) {
+            event.preventDefault();
+            return;
+          }
+          if (isActive) onOpen(project);
+          else onActivate(index);
+        }}
+      >
+        <div
+          className={`pj-project-image relative aspect-video overflow-hidden bg-ink-950 ${pointerReveal ? "is-pointer-revealing" : ""} ${touchReveal ? "is-touch-revealed" : ""}`}
+          onPointerEnter={handlePointerEnter}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+        >
+          <img
+            src={project.cover}
+            draggable={false}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <img
+            ref={screenshotImageRef}
+            src={project.screenshot}
+            draggable={false}
+            alt={`${project.title} project screenshot`}
+            aria-hidden={!revealed}
+            loading="lazy"
+            decoding="async"
+            className="pj-screenshot absolute inset-0 h-full w-full object-cover"
+            style={{
+              WebkitMaskImage: `url("#${maskId}")`,
+              maskImage: `url("#${maskId}")`,
+            }}
+          />
+          {isActive && (
+            <svg
+              ref={svgRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              viewBox="0 0 400 225"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <filter
+                  id={filterId}
+                  x="-100"
+                  y="-100"
+                  width="800"
+                  height="650"
+                  filterUnits="userSpaceOnUse"
+                >
+                  <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.024 0.032"
+                    numOctaves="2"
+                    seed="7"
+                    result="liquid-noise"
+                  />
+                  <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="liquid-noise"
+                    scale="9"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                    result="distorted-edge"
+                  />
+                  <feGaussianBlur in="distorted-edge" stdDeviation="0.8" />
+                </filter>
+                <mask
+                  ref={maskRef}
+                  id={maskId}
+                  x="0"
+                  y="0"
+                  width="400"
+                  height="225"
+                  maskUnits="userSpaceOnUse"
+                >
+                  <path
+                    ref={revealPathRef}
+                    fill="white"
+                    filter={`url("#${filterId}")`}
+                  />
+                </mask>
+              </defs>
+            </svg>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/75 via-transparent to-ink-950/10" />
+          <span className="absolute left-4 top-4 rounded-full border border-white/10 bg-ink-950/70 px-3 py-1 font-mono text-[9px] tracking-[0.2em] text-slate-300 backdrop-blur">
+            {String(index + 1).padStart(2, "0")} / 06
+          </span>
+          {isActive && <button
+            type="button"
+            aria-pressed={touchReveal}
+            aria-label={touchReveal ? `Show cover for ${project.title}` : `Reveal screenshot for ${project.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              setTouchReveal((current) => !current);
+            }}
+            className="pj-screenshot-toggle absolute bottom-3 right-3 inline-flex min-h-9 items-center gap-2 rounded-full border border-white/15 bg-ink-950/75 px-3 font-mono text-[9px] tracking-wider text-slate-200 backdrop-blur transition-colors hover:border-cyan-300/50 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          >
+            <Eye size={13} aria-hidden="true" />
+            {touchReveal ? "COVER" : "SCREENSHOT"}
+          </button>}
+        </div>
+
+        <div className="pj-card-content flex flex-1 flex-col p-3 sm:p-6">
+          <p className="mb-1 font-mono text-[8px] uppercase tracking-[0.18em] text-amber-300/80 sm:mb-2 sm:text-[9px] sm:tracking-[0.23em]">
+            {project.category}
+          </p>
+          <h3 className="font-display text-base font-semibold leading-snug text-slate-100 sm:text-xl">
+            {project.title}
+          </h3>
+          <p className="pj-card-description mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400 sm:mt-3 sm:line-clamp-3 sm:text-sm">
+            {project.shortDescription}
+          </p>
+          {project.stack.length > 0 && (
+            <div className="pj-card-tech mt-auto flex flex-wrap gap-1.5 border-t border-white/[0.06] pt-3 sm:gap-2 sm:pt-4">
+              {project.stack.slice(0, 5).map((technology) => (
+                <Tag key={technology} tone="cool">{technology}</Tag>
+              ))}
+            </div>
+          )}
+          {isActive && <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen(project);
+            }}
+            className={`inline-flex w-fit items-center gap-2 font-mono text-[10px] tracking-widest text-cyan-200/80 transition-colors hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${project.stack.length > 0 ? "mt-3 sm:mt-5" : "mt-auto border-t border-white/[0.06] pt-2 sm:pt-4"}`}
+          >
+            PROJECT DETAILS <ArrowUpRight size={13} aria-hidden="true" />
+          </button>}
+        </div>
+      </article>
+  );
+}
+
+function ProjectLink({ label, url }: { label: string; url: string }) {
+  return (
+    <div className="flex min-h-[92px] flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+      <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
+        {label}
+      </span>
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 break-all text-sm font-medium text-cyan-200 transition-colors hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+        >
+          {label === "GitHub Repository" ? "Open GitHub Repository" : "Open Live Demo"}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      ) : (
+        <span className="text-sm text-slate-400">
+          {label.startsWith("Live") ? "Live Demo – URL to be added" : "GitHub – URL to be added"}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ProjectDetails({
+  project,
+  onClose,
+}: {
+  project: Project;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[90] grid place-items-center bg-ink-950/80 p-3 backdrop-blur-sm sm:p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        aria-describedby="project-modal-description"
+        tabIndex={-1}
+        initial={{ opacity: 0, y: reducedMotion ? 0 : 16, scale: reducedMotion ? 1 : 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : 10, scale: reducedMotion ? 1 : 0.99 }}
+        transition={{ duration: reducedMotion ? 0.01 : 0.24, ease: "easeOut" }}
+        className="pj-modal-panel relative w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-ink-900 shadow-[0_30px_120px_-30px_rgba(0,0,0,0.85)] outline-none"
+      >
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-5 border-b border-white/[0.07] bg-ink-900/95 px-5 py-4 backdrop-blur sm:px-7">
+          <div>
+            <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.24em] text-amber-300/80">
+              {project.category}
+            </p>
+            <h2 id="project-modal-title" className="font-display text-xl font-semibold text-slate-100 sm:text-2xl">
+              {project.title}
+            </h2>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close project details"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-slate-300 transition-colors hover:border-cyan-300/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="space-y-7 p-5 sm:p-7">
+          <div className="aspect-video overflow-hidden rounded-xl border border-white/[0.08] bg-ink-950">
+            <img
+              src={project.screenshot}
+              alt={`${project.title} project screenshot`}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+
+          <section>
+            <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+              About this project
+            </h3>
+            <div id="project-modal-description" className="space-y-3 text-sm leading-relaxed text-slate-300">
+              {project.details.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+              Technologies used
+            </h3>
+            {project.stack.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {project.stack.map((technology) => (
+                  <Tag key={technology} tone="cool">{technology}</Tag>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400">Technology details are not specified in the available project information.</p>
+            )}
+          </section>
+
+          <section>
+            <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+              Key features
+            </h3>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {project.features.map((feature) => (
+                <li
+                  key={feature}
+                  className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-3.5 py-3 text-sm leading-relaxed text-slate-300"
+                >
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {project.architecture && (
+            <section>
+              <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+                CNN architecture
+              </h3>
+              <ol className="grid gap-2 sm:grid-cols-2">
+                {project.architecture.map((layer, index) => (
+                  <li
+                      key={`${index}-${layer}`}
+                    className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-sm text-slate-300"
+                  >
+                    <span className="font-mono text-[10px] text-amber-300/80">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    {layer}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          <section>
+            <h3 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+              Project links
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ProjectLink label="Live Website / Live Demo" url={project.liveUrl} />
+              <ProjectLink label="GitHub Repository" url={project.githubUrl} />
+            </div>
+          </section>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+export default function Projects() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const reducedMotion = useReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const clickResetTimerRef = useRef<number | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const closeProject = useCallback(() => setActiveProject(null), []);
+
+  const navigate = useCallback((direction: number) => {
+    setActiveIndex((current) => (
+      current + direction + PROJECTS.length
+    ) % PROJECTS.length);
+  }, []);
+
+  const handlePointerDown = useCallback((event: PointerEvent) => {
+    if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, a"))) {
+      return;
+    }
+
+    dragCleanupRef.current?.();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const handleMove = (pointerEvent: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || pointerEvent.pointerId !== drag.pointerId) return;
+
+      const deltaX = pointerEvent.clientX - drag.startX;
+      const deltaY = pointerEvent.clientY - drag.startY;
+      if (!drag.moved && Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        drag.moved = true;
+        stage.classList.add("is-dragging");
+      }
+
+      if (!drag.moved) return;
+      pointerEvent.preventDefault();
+      stage.style.setProperty("--pj-drag-x", `${Math.max(-180, Math.min(180, deltaX))}px`);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleCancel);
+      if (dragCleanupRef.current === cleanup) dragCleanupRef.current = null;
+    };
+
+    const handleUp = (pointerEvent: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || pointerEvent.pointerId !== drag.pointerId) return;
+      const deltaX = pointerEvent.clientX - drag.startX;
+      dragRef.current = null;
+      cleanup();
+      stage.classList.remove("is-dragging");
+      stage.style.setProperty("--pj-drag-x", "0px");
+
+      if (!drag.moved) return;
+      suppressClickRef.current = true;
+      if (clickResetTimerRef.current !== null) {
+        window.clearTimeout(clickResetTimerRef.current);
+      }
+      clickResetTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+        clickResetTimerRef.current = null;
+      }, 100);
+
+      if (Math.abs(deltaX) < Math.max(48, stage.clientWidth * 0.055)) return;
+      navigate(deltaX < 0 ? 1 : -1);
+    };
+
+    const handleCancel = (pointerEvent: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || pointerEvent.pointerId !== drag.pointerId) return;
+      dragRef.current = null;
+      cleanup();
+      stage.classList.remove("is-dragging");
+      stage.style.setProperty("--pj-drag-x", "0px");
+    };
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener("pointermove", handleMove, { passive: false });
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleCancel);
+  }, [navigate]);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      navigate(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      navigate(1);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+      if (clickResetTimerRef.current !== null) {
+        window.clearTimeout(clickResetTimerRef.current);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.addEventListener("pointerdown", handlePointerDown);
+    return () => stage.removeEventListener("pointerdown", handlePointerDown);
+  }, [handlePointerDown]);
+
+  const visibleSlides = [-1, 0, 1].map((offset) => {
+    const projectIndex = (
+      activeIndex + offset + PROJECTS.length
+    ) % PROJECTS.length;
+    return {
+      offset,
+      projectIndex,
+      project: PROJECTS[projectIndex],
+    };
+  });
+
+  return (
+    <section id="projects" className="relative py-14 md:py-16">
+      <div className="pointer-events-none absolute -left-40 top-1/3 h-96 w-96 rounded-full bg-cyanx/[0.05] blur-[130px]" />
+      <div className="relative mx-auto max-w-7xl px-6">
         <SectionHeading
           index="03"
           kicker="DEPLOYED BUILDS"
@@ -173,99 +989,78 @@ export default function Projects() {
           blurb="Practical builds from my learning journey — every project here started as a concept I wanted to understand, and shipped as working code."
         />
 
-        {/* ------- featured : Fruit CNN ------- */}
-        <Reveal>
-          <article className="pj-card group relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-ink-800/80 to-ink-900/60 transition-all duration-500 hover:border-cyan-400/30 hover:shadow-[0_40px_120px_-40px_rgba(34,211,238,0.45)]">
-            <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
-              {/* preview */}
-              <div className="relative overflow-hidden border-b border-white/[0.06] lg:border-b-0 lg:border-r">
-                <div className="absolute inset-0 z-10 bg-gradient-to-t from-ink-950/60 via-transparent to-transparent" />
-                <img
-                  src="/images/fruit-cnn.jpg"
-                  alt="Fruit CNN Classifier interface preview"
-                  loading="lazy"
-                  decoding="async"
-                  className="pj-visual h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-                <div className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-cyan-400/30 bg-ink-950/80 px-3 py-1.5 font-mono text-[10px] tracking-widest text-cyanx backdrop-blur">
-                  <BrainCircuit size={12} />
-                  CNN · IMAGE CLASSIFIER
+        <div className={`pj-carousel ${reducedMotion ? "is-reduced-motion" : ""}`}>
+          <div
+            ref={stageRef}
+            className="pj-carousel-stage"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="Featured projects"
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+          >
+            {visibleSlides.map(({ offset, projectIndex, project }) => {
+              const isActive = offset === 0;
+              const slidePosition = offset < 0 ? "previous" : offset > 0 ? "next" : "active";
+              return (
+                <div
+                  key={project.id}
+                  className={`pj-carousel-slide pj-carousel-slide--${slidePosition}`}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${projectIndex + 1} of ${PROJECTS.length}: ${project.title}`}
+                  aria-hidden={!isActive}
+                >
+                  <ProjectCard
+                    project={project}
+                    index={projectIndex}
+                    isActive={isActive}
+                    onOpen={setActiveProject}
+                    onActivate={setActiveIndex}
+                    suppressClickRef={suppressClickRef}
+                  />
                 </div>
-                {/* HUD corners */}
-                {["top-3 left-3 border-t-2 border-l-2", "bottom-3 right-3 border-b-2 border-r-2"].map((c) => (
-                  <span key={c} className={`absolute z-20 h-5 w-5 border-cyanx/60 ${c}`} />
-                ))}
-              </div>
+              );
+            })}
+          </div>
 
-              {/* content */}
-              <div className="relative p-8 md:p-10">
-                <span className="pointer-events-none absolute -right-2 top-0 font-display text-[7rem] font-bold leading-none text-white/[0.04]">
-                  01
-                </span>
-                <Tag tone="warm" className="mb-4">FEATURED · AI / DEEP LEARNING</Tag>
-                <h3 className="font-display text-2xl font-bold text-slate-100 md:text-3xl">Fruit CNN Classifier</h3>
-                <p className="mt-4 text-sm leading-relaxed text-slate-400 md:text-[15px]">
-                  A convolutional neural network application that classifies uploaded fruit images into
-                  <span className="text-slate-200"> Apple, Mango and Orange</span> — pairing a TensorFlow model
-                  with a simple, interactive web front-end.
-                </p>
-
-                {/* pipeline */}
-                <div className="mt-7 flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wider">
-                  {["UPLOAD IMAGE", "CNN INFERENCE", "PREDICTION"].map((step, i) => (
-                    <span key={step} className="flex items-center gap-2">
-                      <span className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-slate-300">{step}</span>
-                      {i < 2 && <ArrowRight size={12} className="text-amberx" />}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-7 flex flex-wrap gap-2">
-                  {["Python", "TensorFlow", "CNN", "HTML", "CSS", "JavaScript"].map((t) => (
-                    <Tag key={t} tone="cool">{t}</Tag>
-                  ))}
-                </div>
-
-                <p className="mt-7 flex items-center gap-2 border-t border-white/[0.06] pt-5 font-mono text-[10px] tracking-widest text-slate-500">
-                  <Sparkles size={11} className="text-amberx" />
-                  LINKS SHARED ON REQUEST · SOURCE ON GITHUB (PROFILE LINK COMING SOON)
-                </p>
-              </div>
+          <div className="pj-carousel-controls">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Previous project"
+              className="pj-carousel-control"
+            >
+              <ArrowLeft size={17} aria-hidden="true" />
+            </button>
+            <div className="pj-carousel-status">
+              <span aria-live="polite" aria-atomic="true">
+                {String(activeIndex + 1).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")}
+              </span>
+              <span className="pj-carousel-status-title">{PROJECTS[activeIndex].title}</span>
             </div>
-          </article>
-        </Reveal>
-
-        {/* ------- grid ------- */}
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          {GRID.map((pr, i) => (
-            <Reveal key={pr.idx} delay={0.08 * (i % 2)}>
-              <article className="pj-card group flex h-full flex-col overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-b from-ink-800/60 to-ink-900/50 transition-all duration-500 hover:-translate-y-1.5 hover:border-cyan-400/30 hover:shadow-[0_30px_90px_-35px_rgba(34,211,238,0.4)]">
-                <div className="bg-grid relative h-44 overflow-hidden border-b border-white/[0.06] [mask-image:linear-gradient(black_80%,transparent)]">
-                  <pr.Visual />
-                  <span className="absolute right-4 top-3 font-mono text-[10px] tracking-[0.3em] text-slate-600">{pr.idx}</span>
-                </div>
-                <div className="flex flex-1 flex-col p-7">
-                  <div className="mb-3 flex items-center gap-3">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-cyan-400/25 bg-cyan-400/[0.08] text-cyanx transition-transform duration-300 group-hover:scale-110">
-                      <pr.icon size={16} />
-                    </span>
-                    <p className="font-mono text-[9.5px] uppercase tracking-[0.28em] text-amber-300/80">{pr.category}</p>
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-slate-100 transition-colors group-hover:text-cyan-100">
-                    {pr.title}
-                  </h3>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-400">{pr.desc}</p>
-                  <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.06] pt-5">
-                    {pr.stack.map((t) => (
-                      <Tag key={t} tone="cool">{t}</Tag>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            </Reveal>
-          ))}
+            <button
+              type="button"
+              onClick={() => navigate(1)}
+              aria-label="Next project"
+              className="pj-carousel-control"
+            >
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+          <p className="pj-carousel-hint">Drag or use the arrow keys to explore</p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {activeProject && (
+          <ProjectDetails
+            key={activeProject.id}
+            project={activeProject}
+            onClose={closeProject}
+          />
+        )}
+      </AnimatePresence>
     </section>
   );
 }
